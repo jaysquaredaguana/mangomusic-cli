@@ -1,43 +1,117 @@
-# What Makes a Good Project
+# MangoMusic CLI
 
-## Resource Management
+MangoMusic CLI is a Java console application for exploring a MySQL music-streaming
+dataset. It provides interactive searches for artists, albums, users, and listening
+history, plus analytics for platform activity, content performance, and user behavior.
 
-- All `Connection`, `PreparedStatement`, and `ResultSet` objects are closed after use.
-- `try-with-resources` is used for automatic closing - not manual `try/catch/finally`.
-- No database connections are left open after a method returns.
-- Resources are closed even when exceptions occur.
+## Features
 
-## Query Safety
+### Search and Queries
 
-- `PreparedStatement` is used for all queries that accept user input.
-- No string concatenation is used to build SQL queries with user data.
-- All `?` placeholders have corresponding `setXxx()` calls.
-- Parameter indices are correct (1-based, one per placeholder).
+- Search artists by name
+- View albums by artist
+- Look up users by username or email
+- View a user's recent listening activity
+- Find albums by genre
+- Search albums by title
 
-## ResultSet Usage
+### Analytics Reports
 
-- Column names in `getString()`, `getInt()`, etc. match actual database column names exactly.
-- The getter method matches the column's actual data type.
-- No unnecessary type conversions, such as `Integer.parseInt(rs.getString(...))`, are used.
+- Daily active users
+- Monthly active users by country
+- User growth by month
+- Top albums for the current month
+- Genre popularity
+- Top artists by play count
+- Album completion rates
+- Seven-day user retention
+- Listening by subscription type
+- Estimated artist revenue
+- Churn-risk users
 
-## Code Quality
+### Special Reports
 
-- New DAO methods follow the same pattern as existing working methods.
-- SQL queries are tested in MySQL Workbench before being added to Java.
-- Error messages are descriptive and include the method name.
-- Results are correctly mapped to model objects or `ReportResult` instances.
+- **MangoMusic Mapped:** a personalized year-in-review for a user
+- **Top Albums:** the 20 albums with the most plays across the dataset
 
-# Testing Your Work
+The album leaderboard added in commit `9500c17` groups listening activity by album,
+artist, genre, and release year, then ranks it with `COUNT(*)` and limits the result to
+20 rows. The CLI displays play count and unique listener count for each album.
 
-For every ticket, verify your fix or feature against the database directly. Run the
-queries in MySQL Workbench and compare the numbers to what your application
-displays. If they match, you are done.
+## Technology
 
-When you see a `SQLException`, read the full message before touching any code.
-The message will tell you what went wrong:
+- Java 17
+- Maven
+- MySQL 8
+- MySQL Connector/J
+- Apache Commons DBCP2 connection pooling
 
-- A **Column not found** error may indicate that a column is missing.
-- The column name may indicate that a value is being read with the wrong type.
-- A line number may indicate that SQL syntax is invalid.
+The application uses a `BasicDataSource` for database connections and a shared
+`DataManager` for DAO access. `PreparedStatement` is used for user-entered values, and
+JDBC resources are handled with try-with-resources where applicable.
 
-Most JDBC bugs are diagnosed by reading the error, not by guessing.
+## Project Structure
+
+```text
+db/
+├── mangomusic_dbdump.sql
+src/main/java/com/mangomusic/
+├── Main.java
+├── config/DatabaseConfig.java
+├── data/        # JDBC DAOs and connection management
+├── models/      # Artists, albums, users, plays, and report rows
+└── ui/          # Console menus and result formatting
+pom.xml
+```
+
+## Setup
+
+1. Install Java 17, Maven, and MySQL.
+2. Create or restore the database:
+
+   ```bash
+   mysql -u root -p < db/mangomusic_dbdump.sql
+   ```
+
+   The dump creates and selects a database named `mangomusic`.
+3. From the project directory, create `application.properties`:
+
+   ```properties
+   db.username=your_mysql_username
+   db.password=your_mysql_password
+   ```
+
+   This file is intentionally ignored by Git.
+4. Compile the application:
+
+   ```bash
+   mvn compile
+   ```
+5. Run `com.mangomusic.Main` from an IDE or configure Maven execution for the project.
+
+## Database and JDBC Notes
+
+Search and report methods should keep SQL and data access consistent:
+
+- Use `PreparedStatement` for values supplied by the user.
+- Bind each placeholder once, using the placeholder's 1-based index.
+- Match `ResultSet` getter methods to actual MySQL column types.
+- Use exact result-column labels in `getString()`, `getInt()`, and related calls.
+- Map result rows into model objects or `ReportResult` objects.
+- Keep `PreparedStatement` and `ResultSet` resources closed with try-with-resources.
+
+Recent implementation fixes include corrected artist-name result labels, matching
+integer getters for album and artist IDs, parameter binding for email searches,
+try-with-resources for recent-play queries, and prepared statements for genre searches.
+
+## Testing
+
+The repository does not currently contain an automated test suite. Verify database
+changes and reports directly in MySQL Workbench:
+
+1. Run the relevant SQL in MySQL.
+2. Start the CLI and run the matching report or search.
+3. Compare the row counts and values with the MySQL results.
+
+For a `SQLException`, read the complete message before changing code. It may identify
+an unknown column, a type mismatch, or invalid SQL syntax.
