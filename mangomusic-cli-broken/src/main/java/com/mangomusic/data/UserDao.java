@@ -31,7 +31,8 @@ public class UserDao {
             try (PreparedStatement statement = connection.prepareStatement(query)) {
 
                 statement.setString(1, "%" + username + "%");
-                statement.setString(1, "%" + username + "%");
+                // duplicate lines of code, 2nd parameter to compare email
+                statement.setString(2, "%" + username + "%");
 
                 try (ResultSet results = statement.executeQuery()) {
                     while (results.next()) {
