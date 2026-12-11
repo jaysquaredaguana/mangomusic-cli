@@ -2,8 +2,11 @@ package com.mangomusic.ui;
 
 import com.mangomusic.data.ReportsDao;
 import com.mangomusic.models.ReportResult;
+import com.mangomusic.ui.ReportsScreen;
 import com.mangomusic.util.ConsoleColors;
 import com.mangomusic.util.InputValidator;
+
+import java.util.List;
 
 public class SpecialReportsScreen {
 
@@ -27,8 +30,7 @@ public class SpecialReportsScreen {
                     showMangoMusicMapped();
                     break;
                 case 2:
-                    //@TODO - Create report
-//                    showTopAlbums();
+                    showTopAlbums();
                     break;
                 case 3:
                     //@TODO - Create report
@@ -61,6 +63,33 @@ public class SpecialReportsScreen {
 
         System.out.println("\n0. Back to main menu");
         System.out.println();
+    }
+
+    private void showTopAlbums() {
+        InputValidator.clearScreen();
+        ConsoleColors.printHeader("🎵 TOP ALBUMS 🎵");
+
+        List<ReportResult> results = reportsDao.getTopAlbumsReport();
+
+        if (results.isEmpty()) {
+            ConsoleColors.printWarning("No data available.");
+        } else {
+            System.out.printf("%-50s %-40s %12s %12s %12s %12s%n",
+                    "Album", "Artist", "Genre", "Release Year", "Play Count", "Unique Listeners");
+            System.out.println("-".repeat(150));
+
+            for (ReportResult result : results) {
+                System.out.printf("%-50s %-40s %12s %12s %12s %12s%n",
+                        ReportsScreen.truncate(result.getString("album_title"), 50),
+                        ReportsScreen.truncate(result.getString("artist_name"), 40),
+                        result.getString("genre"),
+                        result.getInt("release_year"),
+                        result.getInt("play_count"),
+                        result.getInt("unique_listeners"));
+            }
+        }
+
+        InputValidator.pressEnterToContinue();
     }
 
     private void showMangoMusicMapped() {

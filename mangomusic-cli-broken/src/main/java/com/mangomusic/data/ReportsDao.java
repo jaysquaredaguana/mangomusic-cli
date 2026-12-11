@@ -487,6 +487,58 @@ public class ReportsDao {
         return results;
     }
 
+    public List<ReportResult> getTopAlbumsReport() {
+        List<ReportResult> results = new ArrayList<>();
+        // SELECT al.title as album_title, ar.name as artist_name, ar.primary_genre as genre,
+        // al.release_year, COUNT(ap.play_id) as play_count, COUNT(DISTINCT ap.user_id) as unique_listeners
+        // FROM album_plays ap
+        // JOIN albums al ON ap.album_id = al.album_id
+        // JOIN artists ar ON al.artist_id = ar.artist_id
+        // GROUP BY al.title, ar.name, ar.primary_genre, al.release_year
+        // ORDER BY play_count DESC
+        // LIMIT 20
+        String query = "SELECT " +
+                "    al.title as album_title, " +
+                "    ar.name as artist_name, " +
+                "    ar.primary_genre as genre, " +
+                "    al.release_year, " +
+                "    COUNT(*) as play_count, " +
+                "    COUNT(DISTINCT ap.user_id) as unique_listeners " +
+                "FROM album_plays ap " +
+                "JOIN albums al ON ap.album_id = al.album_id " +
+                "JOIN artists ar ON al.artist_id = ar.artist_id " +
+                "GROUP BY al.title, ar.name, ar.primary_genre, al.release_year " +
+                "ORDER BY play_count DESC " +
+                "LIMIT 20";
+
+        try {
+            Connection connection = dataManager.getConnection();
+
+            try (PreparedStatement statement = connection.prepareStatement(query);
+                 ResultSet rs = statement.executeQuery()) {
+
+                // Required output columns: album_title, artist_name, genre, release_year,
+                // play_count, unique_listeners
+                while (rs.next()) {
+                    ReportResult result = new ReportResult();
+                    result.addColumn("album_title", rs.getString("album_title"));
+                    result.addColumn("artist_name", rs.getString("artist_name"));
+                    result.addColumn("genre", rs.getString("genre"));
+                    result.addColumn("release_year", rs.getInt("release_year"));
+                    result.addColumn("play_count", rs.getInt("play_count"));
+                    result.addColumn("unique_listeners", rs.getInt("unique_listeners"));
+                    results.add(result);
+                }
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error running Top Artists report: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return results;
+    }
+
     /**
      * Report: MangoMusic Mapped - Personalized Year in Review
      */
