@@ -30,13 +30,13 @@ public class AlbumPlayDao {
                 "LIMIT ?";
 
         try {
-            Connection connection = dataManager.getConnection();
-            PreparedStatement statement = connection.prepareStatement(query);
+            Connection connection = dataManager.getConnection(); // Covered by catch block, NOT auto-closed
 
-            statement.setInt(1, userId);
-            statement.setInt(2, limit);
+            try (PreparedStatement statement = connection.prepareStatement(query);
+                 ResultSet results = statement.executeQuery()) {
+                statement.setInt(1, userId);
+                statement.setInt(2, limit);
 
-            try (ResultSet results = statement.executeQuery()) {
                 while (results.next()) {
                     long playId = results.getLong("play_id");
                     int uid = results.getInt("user_id");
@@ -49,9 +49,6 @@ public class AlbumPlayDao {
                     plays.add(new AlbumPlay(playId, uid, albumId, playedAt, completed, albumTitle, artistName));
                 }
             }
-
-            statement.close();
-
         } catch (SQLException e) {
             System.err.println("Error getting user plays: " + e.getMessage());
             e.printStackTrace();
